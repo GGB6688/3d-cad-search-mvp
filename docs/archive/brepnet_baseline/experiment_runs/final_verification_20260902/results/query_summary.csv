@@ -1,0 +1,7 @@
+﻿query_name,face_count,selected_face_count,self_rank,self_score,top1_hit
+bracket_A,4,4,1,0.0,True
+bracket_B,5,5,1,0.0,True
+cover_A,6,6,1,0.0,True
+flange_A,4,4,1,0.0,True
+housing_A,5,5,1,0.0,True
+shaft_A,6,6,1,0.0,True

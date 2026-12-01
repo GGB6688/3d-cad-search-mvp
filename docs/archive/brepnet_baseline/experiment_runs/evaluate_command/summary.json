@@ -1,0 +1,176 @@
+{
+  "query_count": 6,
+  "top1_hits": 6,
+  "top1_rate": 1.0,
+  "mean_self_rank": 1.0,
+  "queries": [
+    {
+      "query_name": "bracket_A",
+      "face_count": 4,
+      "selected_face_count": 4,
+      "self_rank": 1,
+      "self_score": 0.0,
+      "top1_hit": true,
+      "top_k": [
+        {
+          "rank": 1,
+          "name": "bracket_A",
+          "score": 0.0,
+          "is_self": true
+        },
+        {
+          "rank": 2,
+          "name": "bracket_B",
+          "score": 47.682661252045605,
+          "is_self": false
+        },
+        {
+          "rank": 3,
+          "name": "cover_A",
+          "score": 94.83946372424228,
+          "is_self": false
+        }
+      ]
+    },
+    {
+      "query_name": "bracket_B",
+      "face_count": 5,
+      "selected_face_count": 5,
+      "self_rank": 1,
+      "self_score": 0.0,
+      "top1_hit": true,
+      "top_k": [
+        {
+          "rank": 1,
+          "name": "bracket_B",
+          "score": 0.0,
+          "is_self": true
+        },
+        {
+          "rank": 2,
+          "name": "cover_A",
+          "score": 57.53288934124923,
+          "is_self": false
+        },
+        {
+          "rank": 3,
+          "name": "bracket_A",
+          "score": 59.52855337742504,
+          "is_self": false
+        }
+      ]
+    },
+    {
+      "query_name": "cover_A",
+      "face_count": 6,
+      "selected_face_count": 6,
+      "self_rank": 1,
+      "self_score": 0.0,
+      "top1_hit": true,
+      "top_k": [
+        {
+          "rank": 1,
+          "name": "cover_A",
+          "score": 0.0,
+          "is_self": true
+        },
+        {
+          "rank": 2,
+          "name": "flange_A",
+          "score": 67.02341511922413,
+          "is_self": false
+        },
+        {
+          "rank": 3,
+          "name": "bracket_B",
+          "score": 70.8610075141832,
+          "is_self": false
+        }
+      ]
+    },
+    {
+      "query_name": "flange_A",
+      "face_count": 4,
+      "selected_face_count": 4,
+      "self_rank": 1,
+      "self_score": 0.0,
+      "top1_hit": true,
+      "top_k": [
+        {
+          "rank": 1,
+          "name": "flange_A",
+          "score": 0.0,
+          "is_self": true
+        },
+        {
+          "rank": 2,
+          "name": "cover_A",
+          "score": 46.89700076951864,
+          "is_self": false
+        },
+        {
+          "rank": 3,
+          "name": "housing_A",
+          "score": 47.135185458099706,
+          "is_self": false
+        }
+      ]
+    },
+    {
+      "query_name": "housing_A",
+      "face_count": 5,
+      "selected_face_count": 5,
+      "self_rank": 1,
+      "self_score": 0.0,
+      "top1_hit": true,
+      "top_k": [
+        {
+          "rank": 1,
+          "name": "housing_A",
+          "score": 0.0,
+          "is_self": true
+        },
+        {
+          "rank": 2,
+          "name": "shaft_A",
+          "score": 58.05675914605432,
+          "is_self": false
+        },
+        {
+          "rank": 3,
+          "name": "flange_A",
+          "score": 59.72079319991614,
+          "is_self": false
+        }
+      ]
+    },
+    {
+      "query_name": "shaft_A",
+      "face_count": 6,
+      "selected_face_count": 6,
+      "self_rank": 1,
+      "self_score": 0.0,
+      "top1_hit": true,
+      "top_k": [
+        {
+          "rank": 1,
+          "name": "shaft_A",
+          "score": 0.0,
+          "is_self": true
+        },
+        {
+          "rank": 2,
+          "name": "housing_A",
+          "score": 69.05893447197029,
+          "is_self": false
+        },
+        {
+          "rank": 3,
+          "name": "flange_A",
+          "score": 142.42771791359857,
+          "is_self": false
+        }
+      ]
+    }
+  ]
+}

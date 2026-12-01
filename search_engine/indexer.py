@@ -190,7 +190,7 @@ def main() -> int:
     parser.add_argument(
         "--eval-50-csv",
         type=Path,
-        default=PROJECT_ROOT / "⑨评测口径交付_20261201" / "附件" / "预选评测查询件_50件.csv",
+        default=MVP_ROOT / "eval" / "protocol_v0.1" / "assets" / "预选评测查询件_50件.csv",
     )
     parser.add_argument(
         "--cache-dir",
