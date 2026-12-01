@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三维 CAD 多模态智能检索与差异对比平台 · MVP v0.1</title>
+  <script src="/vendor/three.min.js"></script>
+  <script src="/vendor/OrbitControls.js"></script>
+  <script src="/vendor/STLLoader.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #263349;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22d3ee;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, #0284c7, #06b6d4);
+      color: #fff;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .brand small {
+      color: var(--muted);
+      font-size: 12px;
+      display: block;
+    }
+    .header-stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .stat-pill b { color: var(--accent); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      min-height: calc(100vh - 61px);
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      max-height: calc(100vh - 61px);
+    }
+    main {
+      padding: 16px 20px;
+      overflow-y: auto;
+      max-height: calc(100vh - 61px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 0 0 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .tab-btn {
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 12px;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .part-list {
+      max-height: 170px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #0f172a;
+      margin-top: 8px;
+    }
+    .part-item {
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      border-bottom: 1px solid #1e293b;
+    }
+    .part-item:hover { background: #172554; }
+    .part-item.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-left: 3px solid var(--accent);
+    }
+    .tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+    }
+    .tag.eval50 { background: rgba(52, 211, 153, 0.15); color: var(--green); border-color: rgba(52, 211, 153, 0.4); }
+    .drop-zone {
+      border: 1.5px dashed #475569;
+      border-radius: 8px;
+      padding: 18px 12px;
+      text-align: center;
+      background: #0f172a;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .drop-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+      color: var(--text);
+    }
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .preset-btn {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: #cbd5e1;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .slider-row {
+      margin-bottom: 8px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .primary-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      background: linear-gradient(135deg, #0284c7, #06b6d4);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .primary-btn:hover { opacity: 0.92; }
+    .primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Compare Grid */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 330px;
+      gap: 14px;
+    }
+    .viewer-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .viewer-head {
+      padding: 9px 12px;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .viewer-canvas {
+      width: 100%;
+      height: 270px;
+      position: relative;
+      background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+    }
+    .viewer-meta {
+      padding: 8px 12px;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 10px;
+    }
+    .viewer-meta b { color: var(--text); }
+    .mini-btn {
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .diff-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .score-big {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--green);
+      line-height: 1.1;
+    }
+    .bar-wrap { margin-bottom: 5px; }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-bottom: 2px;
+    }
+    .bar-track {
+      height: 6px;
+      background: #0f172a;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+    }
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      margin-top: 4px;
+    }
+    .diff-table td {
+      padding: 4px 0;
+      border-bottom: 1px solid #1e293b;
+    }
+    .diff-table td:last-child {
+      text-align: right;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text);
+    }
+
+    /* Results Grid */
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .res-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .res-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+    .res-card.selected {
+      border: 2px solid var(--green);
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.2);
+    }
+    .res-thumb {
+      width: 100%;
+      height: 155px;
+      object-fit: contain;
+      background: #0f172a;
+      display: block;
+    }
+    .res-body { padding: 10px; }
+    .res-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .rank-badge {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+    }
+    .res-score {
+      font-weight: 800;
+      color: var(--green);
+      font-size: 15px;
+    }
+    .res-sub {
+      display: flex;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .res-sub span {
+      background: #0f172a;
+      padding: 2px 5px;
+      border-radius: 4px;
+      border: 1px solid #1e293b;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    @media (max-width: 1180px) {
+      .compare-grid { grid-template-columns: 1fr 1fr; }
+      .diff-panel { grid-column: span 2; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">OCP + FAISS 自主内核</div>
+      <div>
+        <h1>三维 CAD 多模态智能检索与设计复用平台 <span style="font-size:12px;color:#38bdf8;">MVP v0.1</span></h1>
+        <small>无需 HOOPS 商业授权 · 支持多维度权重自由切换、比例/尺寸模式及双模型 3D 差异对比</small>
+      </div>
+    </div>
+    <div class="header-stats" id="headerStats">
+      <div class="stat-pill">正在加载索引信息...</div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="card">
+        <div class="section-title">
+          <span>1. 选择或上传查询零件</span>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" id="tabLibBtn" onclick="switchMode('lib')">库内选取 (561)</button>
+          <button class="tab-btn" id="tabUploadBtn" onclick="switchMode('upload')">上传新 .STP</button>
+        </div>
+
+        <div id="libPane">
+          <div class="row-2">
+            <select id="filterSubset" onchange="loadParts()">
+              <option value="">全部子集</option>
+              <option value="eval">评测集 (200)</option>
+              <option value="algo">算法实验 (300)</option>
+              <option value="debug">调试集 (61)</option>
+            </select>
+            <select id="filterCat" onchange="loadParts()">
+              <option value="">全部外形大类</option>
+              <option value="块状类">块状类</option>
+              <option value="薄板类">薄板类</option>
+              <option value="细长类">细长类</option>
+              <option value="环套类">环套类</option>
+              <option value="其他或待确认">其他或待确认</option>
+            </select>
+          </div>
+          <input type="text" id="filterQuery" placeholder="输入零件编号筛选，如 00031561" oninput="loadParts()" />
+          <label class="check-row">
+            <input type="checkbox" id="onlyEval50" onchange="loadParts()" />
+            <span>仅显示 ⑨ 号 50 件标准评测查询件</span>
+          </label>
+          <div class="part-list" id="partList"></div>
+        </div>
+
+        <div id="uploadPane" style="display:none;">
+          <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+            点击选择或拖拽 `.stp` / `.step` 文件到此处<br/>
+            <span id="uploadFileName" style="color:#38bdf8;font-weight:600;">尚未选择文件</span>
+          </div>
+          <input type="file" id="fileInput" accept=".stp,.step" style="display:none" onchange="onFilePicked(event)" />
+          <p class="hint" style="margin:8px 0 0;">上传后将实时调用 Open CASCADE 解析 B-Rep 特征并生成交互 3D 网格。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>2. 检索关注维度（可选择）</span>
+        </div>
+        <div class="presets">
+          <button class="preset-btn" onclick="applyPreset(50,30,20)">综合均衡 (5:3:2)</button>
+          <button class="preset-btn" onclick="applyPreset(80,10,10)">外形轮廓优先</button>
+          <button class="preset-btn" onclick="applyPreset(15,75,10)">加工特征优先</button>
+          <button class="preset-btn" onclick="applyPreset(20,10,70)">比例/尺寸优先</button>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head"><span>整体外形轮廓（D2/A3/PCA）</span><b id="lblShape">50%</b></div>
+          <input type="range" id="wShape" min="0" max="100" value="50" oninput="updateWeightsUI()" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>局部结构特征（面型/孔径/圆角）</span><b id="lblFeature">30%</b></div>
+          <input type="range" id="wFeature" min="0" max="100" value="30" oninput="updateWeightsUI()" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>尺寸与形状比例（L/M/S/填充率）</span><b id="lblSize">20%</b></div>
+          <input type="range" id="wSize" min="0" max="100" value="20" oninput="updateWeightsUI()" />
+        </div>
+
+        <div style="margin-top:8px;">
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">尺寸匹配模式</label>
+          <select id="sizeMode" onchange="toggleTolBox()">
+            <option value="scale_invariant">比例相似（忽略绝对缩放 · 适配归一化库）</option>
+            <option value="strict">严格尺寸模式（约束长宽高绝对接近）</option>
+          </select>
+        </div>
+        <div id="tolBox" style="display:none;margin-top:8px;">
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">最大允许尺寸偏差（±%，留空不限制）</label>
+          <input type="number" id="sizeTol" placeholder="例如 20 表示允许 ±20%" min="1" max="200" />
+        </div>
+
+        <div class="row-2" style="margin-top:8px;">
+          <div>
+            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:3px;">返回数量 Top-K</label>
+            <select id="topK">
+              <option value="6">Top 6</option>
+              <option value="12" selected>Top 12</option>
+              <option value="24">Top 24</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <label class="check-row" style="margin:0 0 6px 0;">
+              <input type="checkbox" id="excludeSelf" checked />
+              <span>排除自身</span>
+            </label>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="searchBtn" onclick="runSearch()">执行多模态检索</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span>当前数据口径说明</span></div>
+        <p class="hint" style="margin:0;">
+          • 当前库来自 <b>⑤子集构建_交付</b>（调试61 + 实验300 + 评测200，零重叠）。<br/>
+          • 注：本批 10 万库多数已做几何归一化（长边≈2.0），建议默认使用<b>比例相似</b>模式；真实企业未归一化图纸可切至<b>严格尺寸模式</b>。
+        </p>
+      </div>
+    </aside>
+
+    <main>
+      <div class="compare-grid">
+        <div class="viewer-box">
+          <div class="viewer-head">
+            <span>查询件 3D 视口：<b id="qTitle" style="color:var(--accent);">未选择</b></span>
+            <div>
+              <button class="mini-btn" onclick="toggleWireframe('q')">线框</button>
+              <button class="mini-btn" onclick="resetCamera('q')">重置视角</button>
+            </div>
+          </div>
+          <div class="viewer-canvas" id="qCanvas"></div>
+          <div class="viewer-meta" id="qMeta">
+            <span>OBB 尺寸：<b>-</b></span>
+            <span>体积 / 面积：<b>-</b></span>
+            <span>面数 / 边数：<b>-</b></span>
+            <span>圆柱孔 / 圆角：<b>-</b></span>
+          </div>
+        </div>
+
+        <div class="viewer-box">
+          <div class="viewer-head">
+            <span>候选对比 3D 视口：<b id="cTitle" style="color:var(--green);">点击下方卡片对比</b></span>
+            <div>
+              <button class="mini-btn" onclick="toggleWireframe('c')">线框</button>
+              <button class="mini-btn" onclick="resetCamera('c')">重置视角</button>
+            </div>
+          </div>
+          <div class="viewer-canvas" id="cCanvas"></div>
+          <div class="viewer-meta" id="cMeta">
+            <span>OBB 尺寸：<b>-</b></span>
+            <span>体积 / 面积：<b>-</b></span>
+            <span>面数 / 边数：<b>-</b></span>
+            <span>圆柱孔 / 圆角：<b>-</b></span>
+          </div>
+        </div>
+
+        <div class="diff-panel">
+          <div class="section-title" style="margin-bottom:2px;">
+            <span>相似度分解与差异量化</span>
+            <span id="latencyBadge" style="color:var(--muted);font-weight:400;"></span>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:10px;">
+            <div class="score-big" id="diffTotal">--%</div>
+            <div style="font-size:11px;color:var(--muted);" id="diffCatInfo">请选择查询件并检索</div>
+          </div>
+
+          <div class="bar-wrap">
+            <div class="bar-label"><span>整体外形相似度</span><b id="diffShapePct">-</b></div>
+            <div class="bar-track"><div class="bar-fill" id="barShape" style="width:0%;background:#38bdf8;"></div></div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-label"><span>局部特征相似度</span><b id="diffFeatPct">-</b></div>
+            <div class="bar-track"><div class="bar-fill" id="barFeat" style="width:0%;background:#a78bfa;"></div></div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-label"><span>尺寸/比例相似度</span><b id="diffSizePct">-</b></div>
+            <div class="bar-track"><div class="bar-fill" id="barSize" style="width:0%;background:#34d399;"></div></div>
+          </div>
+
+          <table class="diff-table">
+            <tr><td style="color:var(--muted);">OBB 尺寸差 (L / M / S)</td><td id="dDims">-</td></tr>
+            <tr><td style="color:var(--muted);">长中比 / 填充率差</td><td id="dRatio">-</td></tr>
+            <tr><td style="color:var(--muted);">体积比 / 表面积比</td><td id="dVol">-</td></tr>
+            <tr><td style="color:var(--muted);">面数差 / 圆柱面差</td><td id="dTopo">-</td></tr>
+            <tr><td style="color:var(--muted);">内孔差 / 圆角差</td><td id="dFeat">-</td></tr>
+            <tr><td style="color:var(--muted);">最大圆柱半径比</td><td id="dRad">-</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="background:transparent;padding:0;border:none;">
+        <div class="results-header">
+          <div style="font-size:14px;font-weight:700;">Top-K 相似零件检索结果 <span id="resSummary" style="font-size:12px;color:var(--muted);font-weight:400;"></span></div>
+          <div style="font-size:11px;color:var(--muted);">点击任意卡片可在上方进行双模型并排 3D 旋转对比</div>
+        </div>
+        <div class="results-grid" id="resultsGrid"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let currentMode = 'lib';
+    let selectedPartId = null;
+    let pickedFile = null;
+    let latestResults = [];
+    const viewers = {};
+
+    function initViewer(key, containerId, colorHex) {
+      const container = document.getElementById(containerId);
+      const scene = new THREE.Scene();
+      const width = container.clientWidth || 400;
+      const height = container.clientHeight || 270;
+      const camera = new THREE.PerspectiveCamera(42, width / height, 0.01, 1000);
+      camera.position.set(2.8, 2.2, 2.8);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(window.devicePixelRatio || 1);
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+      const d1 = new THREE.DirectionalLight(0xffffff, 0.85);
+      d1.position.set(5, 8, 6);
+      scene.add(d1);
+      const d2 = new THREE.DirectionalLight(0x93c5fd, 0.42);
+      d2.position.set(-5, -4, -6);
+      scene.add(d2);
+
+      const grid = new THREE.GridHelper(3.2, 8, 0x334155, 0x1e293b);
+      grid.position.y = -1.2;
+      scene.add(grid);
+
+      viewers[key] = {
+        container, scene, camera, renderer, controls,
+        meshObj: null, colorHex, wireframe: false,
+        loader: new THREE.STLLoader()
+      };
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    function loadMeshIntoViewer(key, url) {
+      const v = viewers[key];
+      if (!v || !url) return;
+      if (v.meshObj) {
+        v.scene.remove(v.meshObj);
+        v.meshObj.geometry.dispose();
+        v.meshObj.material.dispose();
+        v.meshObj = null;
+      }
+      v.loader.load(url, (geometry) => {
+        geometry.computeVertexNormals();
+        geometry.computeBoundingBox();
+        const size = new THREE.Vector3();
+        geometry.boundingBox.getSize(size);
+        const maxDim = Math.max(size.x, size.y, size.z, 1e-5);
+        const scale = 2.0 / maxDim;
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: v.colorHex,
+          metalness: 0.25,
+          roughness: 0.42,
+          wireframe: v.wireframe
+        });
+        const mesh = new THREE.Mesh(geometry, mat);
+        mesh.scale.set(scale, scale, scale);
+        v.scene.add(mesh);
+        v.meshObj = mesh;
+        resetCamera(key);
+      });
+    }
+
+    function resetCamera(key) {
+      const v = viewers[key];
+      if (!v) return;
+      v.camera.position.set(2.5, 2.0, 2.5);
+      v.controls.target.set(0, 0, 0);
+      v.controls.update();
+    }
+
+    function toggleWireframe(key) {
+      const v = viewers[key];
+      if (!v) return;
+      v.wireframe = !v.wireframe;
+      if (v.meshObj) v.meshObj.material.wireframe = v.wireframe;
+    }
+
+    window.addEventListener('resize', () => {
+      Object.values(viewers).forEach((v) => {
+        const w = v.container.clientWidth;
+        const h = v.container.clientHeight;
+        if (w > 0 && h > 0) {
+          v.camera.aspect = w / h;
+          v.camera.updateProjectionMatrix();
+          v.renderer.setSize(w, h);
+        }
+      });
+    });
+
+    function switchMode(mode) {
+      currentMode = mode;
+      document.getElementById('tabLibBtn').classList.toggle('active', mode === 'lib');
+      document.getElementById('tabUploadBtn').classList.toggle('active', mode === 'upload');
+      document.getElementById('libPane').style.display = mode === 'lib' ? 'block' : 'none';
+      document.getElementById('uploadPane').style.display = mode === 'upload' ? 'block' : 'none';
+    }
+
+    function applyPreset(s, f, z) {
+      document.getElementById('wShape').value = s;
+      document.getElementById('wFeature').value = f;
+      document.getElementById('wSize').value = z;
+      updateWeightsUI();
+    }
+
+    function updateWeightsUI() {
+      const s = Number(document.getElementById('wShape').value);
+      const f = Number(document.getElementById('wFeature').value);
+      const z = Number(document.getElementById('wSize').value);
+      const sum = Math.max(s + f + z, 1);
+      document.getElementById('lblShape').innerText = Math.round(s * 100 / sum) + '%';
+      document.getElementById('lblFeature').innerText = Math.round(f * 100 / sum) + '%';
+      document.getElementById('lblSize').innerText = Math.round(z * 100 / sum) + '%';
+    }
+
+    function toggleTolBox() {
+      const mode = document.getElementById('sizeMode').value;
+      document.getElementById('tolBox').style.display = mode === 'strict' ? 'block' : 'none';
+    }
+
+    function onFilePicked(e) {
+      const f = e.target.files[0];
+      if (f) {
+        pickedFile = f;
+        document.getElementById('uploadFileName').innerText = f.name;
+      }
+    }
+
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) {
+        pickedFile = e.dataTransfer.files[0];
+        document.getElementById('uploadFileName').innerText = pickedFile.name;
+      }
+    });
+
+    async function loadStats() {
+      const res = await fetch('/api/stats');
+      const data = await res.json();
+      const sc = data.subset_counts || {};
+      document.getElementById('headerStats').innerHTML = `
+        <div class="stat-pill">已建库：<b>${data.total_indexed}</b> 件 .stp</div>
+        <div class="stat-pill">调试 <b>${sc['调试'] || 0}</b> · 实验 <b>${sc['算法实验'] || 0}</b> · 评测 <b>${sc['评测'] || 0}</b></div>
+        <div class="stat-pill">含标准考卷：<b>${data.eval_50_count}</b> 件</div>
+        <div class="stat-pill">向量维度：<b>72D 外形 + 32D 特征</b></div>
+      `;
+    }
+
+    async function loadParts() {
+      const subset = document.getElementById('filterSubset').value;
+      const cat = document.getElementById('filterCat').value;
+      const q = document.getElementById('filterQuery').value;
+      const eval50 = document.getElementById('onlyEval50').checked;
+      const params = new URLSearchParams();
+      if (subset) params.set('subset', subset);
+      if (cat) params.set('category', cat);
+      if (q) params.set('q', q);
+      if (eval50) params.set('only_eval_50', 'true');
+      params.set('limit', '120');
+
+      const res = await fetch('/api/parts?' + params.toString());
+      const data = await res.json();
+      const box = document.getElementById('partList');
+      box.innerHTML = '';
+      data.items.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'part-item' + (item.part_id === selectedPartId ? ' active' : '');
+        div.innerHTML = `
+          <div>
+            <b>${item.part_id}</b>
+            <span class="tag">${item.category}</span>
+            ${item.is_eval_50 ? '<span class="tag eval50">考卷</span>' : ''}
+          </div>
+          <span style="font-size:11px;color:var(--muted);">${item.subset_cn} · ${item.face_count}面</span>
+        `;
+        div.onclick = () => {
+          selectedPartId = item.part_id;
+          document.querySelectorAll('.part-item').forEach(el => el.classList.remove('active'));
+          div.classList.add('active');
+          runSearch();
+        };
+        box.appendChild(div);
+        if (!selectedPartId && idx === 0) {
+          selectedPartId = item.part_id;
+          div.classList.add('active');
+        }
+      });
+    }
+
+    function renderMetaBox(elId, m) {
+      const rf = m.rule_features || {};
+      const dims = (m.obb_dims || [0,0,0]).map(x => Number(x).toFixed(2)).join(' × ');
+      document.getElementById(elId).innerHTML = `
+        <span>OBB 尺寸：<b>${dims}</b></span>
+        <span>体积 / 面积：<b>${Number(m.volume).toFixed(3)} / ${Number(m.surface_area).toFixed(2)}</b></span>
+        <span>面数 / 边数：<b>${m.face_count} / ${m.edge_count}</b></span>
+        <span>圆柱孔 / 圆角：<b>${rf.cylindrical_face_count || 0} (内${rf.inner_cylindrical_count || 0}) / ${rf.fillet_torus_count || 0}</b></span>
+      `;
+    }
+
+    function selectCandidate(idx) {
+      const item = latestResults[idx];
+      if (!item) return;
+      document.querySelectorAll('.res-card').forEach((el, i) => el.classList.toggle('selected', i === idx));
+      document.getElementById('cTitle').innerText = `${item.part_id} (${item.category})`;
+      renderMetaBox('cMeta', item);
+      loadMeshIntoViewer('c', item.mesh_url);
+
+      document.getElementById('diffTotal').innerText = (item.total_score * 100).toFixed(1) + '%';
+      document.getElementById('diffCatInfo').innerText = `排名 #${item.rank} · ${item.subset_cn} · ${item.category}`;
+      const ss = item.sub_scores;
+      document.getElementById('diffShapePct').innerText = (ss.shape * 100).toFixed(1) + '%';
+      document.getElementById('barShape').style.width = (ss.shape * 100) + '%';
+      document.getElementById('diffFeatPct').innerText = (ss.feature * 100).toFixed(1) + '%';
+      document.getElementById('barFeat').style.width = (ss.feature * 100) + '%';
+      document.getElementById('diffSizePct').innerText = (ss.size * 100).toFixed(1) + '%';
+      document.getElementById('barSize').style.width = (ss.size * 100) + '%';
+
+      const d = item.diff;
+      const fmtDelta = (v) => (v >= 0 ? '+' + v : '' + v);
+      document.getElementById('dDims').innerText = d.dims_delta.map(x => fmtDelta(Number(x).toFixed(2))).join(' / ');
+      document.getElementById('dRatio').innerText = `${fmtDelta(d.lm_delta)} / ${fmtDelta(d.fill_delta)}`;
+      document.getElementById('dVol').innerText = `${d.volume_ratio}x / ${d.area_ratio}x`;
+      document.getElementById('dTopo').innerText = `${fmtDelta(d.face_count_diff)} / ${fmtDelta(d.cyl_count_diff)}`;
+      document.getElementById('dFeat').innerText = `${fmtDelta(d.inner_hole_diff)} / ${fmtDelta(d.fillet_diff)}`;
+      document.getElementById('dRad').innerText = d.r_max_ratio ? `${d.r_max_ratio}x` : '无圆柱面';
+    }
+
+    async function runSearch() {
+      const btn = document.getElementById('searchBtn');
+      btn.disabled = true;
+      btn.innerText = '检索中...';
+      try {
+        const wShape = Number(document.getElementById('wShape').value);
+        const wFeature = Number(document.getElementById('wFeature').value);
+        const wSize = Number(document.getElementById('wSize').value);
+        const sizeMode = document.getElementById('sizeMode').value;
+        const sizeTolRaw = document.getElementById('sizeTol').value;
+        const sizeTol = sizeMode === 'strict' && sizeTolRaw ? Number(sizeTolRaw) : null;
+        const topK = Number(document.getElementById('topK').value);
+        const excludeSelf = document.getElementById('excludeSelf').checked;
+
+        let res;
+        if (currentMode === 'upload') {
+          if (!pickedFile) {
+            alert('请先选择一个 .stp 或 .step 文件');
+            return;
+          }
+          const fd = new FormData();
+          fd.append('file', pickedFile);
+          fd.append('w_shape', wShape);
+          fd.append('w_feature', wFeature);
+          fd.append('w_size', wSize);
+          fd.append('size_mode', sizeMode);
+          if (sizeTol !== null) fd.append('size_tolerance_pct', sizeTol);
+          fd.append('top_k', topK);
+          res = await fetch('/api/search_upload', { method: 'POST', body: fd });
+        } else {
+          if (!selectedPartId) return;
+          res = await fetch('/api/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              query_part_id: selectedPartId,
+              w_shape: wShape,
+              w_feature: wFeature,
+              w_size: wSize,
+              size_mode: sizeMode,
+              size_tolerance_pct: sizeTol,
+              exclude_self: excludeSelf,
+              top_k: topK
+            })
+          });
+        }
+
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.detail || '检索失败');
+          return;
+        }
+
+        const qm = data.query_summary;
+        document.getElementById('qTitle').innerText = `${qm.part_id} (${qm.category || ''})`;
+        renderMetaBox('qMeta', qm);
+        loadMeshIntoViewer('q', qm.mesh_url);
+
+        document.getElementById('latencyBadge').innerText = `耗时 ${data.latency_ms} ms`;
+        document.getElementById('resSummary').innerText =
+          `（匹配候选 ${data.total_candidates_matched} 件 · 权重 ${Math.round(data.weights_used.shape*100)}/${Math.round(data.weights_used.feature*100)}/${Math.round(data.weights_used.size*100)}）`;
+
+        latestResults = data.results || [];
+        const grid = document.getElementById('resultsGrid');
+        grid.innerHTML = '';
+        latestResults.forEach((item, idx) => {
+          const card = document.createElement('div');
+          card.className = 'res-card';
+          card.onclick = () => selectCandidate(idx);
+          const d = item.diff;
+          const fmt = (v) => (v >= 0 ? '+' + v : '' + v);
+          card.innerHTML = `
+            ${item.thumb_url ? `<img class="res-thumb" src="${item.thumb_url}" alt="${item.part_id}" />` : ''}
+            <div class="res-body">
+              <div class="res-top">
+                <span class="rank-badge">#${item.rank} · ${item.part_id}</span>
+                <span class="res-score">${(item.total_score * 100).toFixed(1)}%</span>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:4px;">
+                <span class="tag">${item.category}</span>
+                <span class="tag">${item.subset_cn}</span>
+                <span class="tag">面 ${item.face_count} (${fmt(d.face_count_diff)})</span>
+              </div>
+              <div class="res-sub">
+                <span>形 ${(item.sub_scores.shape*100).toFixed(0)}%</span>
+                <span>特 ${(item.sub_scores.feature*100).toFixed(0)}%</span>
+                <span>尺 ${(item.sub_scores.size*100).toFixed(0)}%</span>
+              </div>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+
+        if (latestResults.length > 0) {
+          selectCandidate(0);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '执行多模态检索';
+      }
+    }
+
+    (async () => {
+      initViewer('q', 'qCanvas', 0x38bdf8);
+      initViewer('c', 'cCanvas', 0x34d399);
+      await loadStats();
+      await loadParts();
+      if (selectedPartId) {
+        await runSearch();
+      }
+    })();
+  </script>
+</body>
+</html>
