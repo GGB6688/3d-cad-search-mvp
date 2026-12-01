@@ -1,6 +1,10 @@
 # 3D CAD Multi-Modal Similarity Search & B-Rep AI Engine
 
 <p align="left">
+  <b>English</b> | <a href="README_CN.md">简体中文</a>
+</p>
+
+<p align="left">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.10%20~%203.12-3776AB?logo=python&logoColor=white" />
   <img alt="OpenCASCADE" src="https://img.shields.io/badge/CAD%20Kernel-Open%20CASCADE%20(OCP)-00599C" />
   <img alt="FAISS" src="https://img.shields.io/badge/Vector%20Search-FAISS-0467DF" />
