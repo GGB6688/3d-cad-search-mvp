@@ -1,23 +1,16 @@
 # Team & Developer Setup Guide (Windows / macOS / Linux)
 
-## 1. Getting the Code & Prebuilt Data Cache
+## 1. Getting the Code & Prebuilt 561-Part Cache
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/GGB6688/3d-cad-search-mvp.git
-   cd 3d-cad-search-mvp
-   ```
-2. Extract the shared prebuilt `data_cache/` bundle (`mvp_app_data_cache_561.zip`) into the repository root so the layout is:
-   ```text
-   3d-cad-search-mvp/
-   ├── backend/
-   ├── cad_core/
-   ├── frontend/
-   ├── search_engine/
-   ├── ai_models/
-   ├── eval/
-   └── data_cache/     <-- prebuilt index/, meshes/, thumbs/, eval_exports/
-   ```
+This complete package already contains **all source code, documentation, evaluation assets, offline Three.js libraries, AND the prebuilt `data_cache/`** (561 indexed `.stp` parts, `.stl` 3D meshes, 4-view PNG thumbnails, and FAISS indexes).
+
+- **Option A — Run directly from this unzipped folder (fastest, works for everyone)**:
+  Unzip `3d-cad-search-mvp_完整版.zip` and `cd 3d-cad-search-mvp`. Everything (including `data_cache/`) is already in place.
+- **Option B — Sync with GitHub (for developers who need `git pull` / `git push`)**:
+  ```bash
+  git clone https://github.com/GGB6688/3d-cad-search-mvp.git
+  ```
+  Then copy the `data_cache/` folder from the unzipped package into your cloned `3d-cad-search-mvp/` directory.
 
 ---
 
