@@ -35,6 +35,10 @@ class MVPAppTests(unittest.TestCase):
         self.assertIn("三维 CAD 多模态智能检索", html)
         self.assertNotIn("库内选取 (561)", html)
         self.assertIn("subset_key_counts", html)
+        self.assertIn("MVP v0.2", html)
+        self.assertIn("如 00000339", html)
+        self.assertNotIn("00031561", html)
+        self.assertIn("library 2,000 件", html)
         resp = index()
         self.assertTrue(Path(resp.path).exists())
 
@@ -48,6 +52,8 @@ class MVPAppTests(unittest.TestCase):
         metas = json.loads((CACHE_DIR/'index/parts_meta.json').read_text(encoding='utf-8'))
         self.assertEqual(data["total_indexed"], len(metas))
         self.assertEqual(data["subset_key_counts"].get("library"), len(metas))
+        example = list_parts(q="00000339", limit=5)
+        self.assertGreaterEqual(example["count"], 1)
         eval_count = sum(bool(m.get('is_eval_50')) for m in metas)
         self.assertEqual(data["eval_50_count"], eval_count)
 

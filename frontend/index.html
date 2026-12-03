@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>三维 CAD 多模态智能检索与差异对比平台 · MVP v0.1</title>
+  <title>三维 CAD 多模态智能检索与差异对比平台 · MVP v0.2</title>
   <script src="/vendor/three.min.js"></script>
   <script src="/vendor/OrbitControls.js"></script>
   <script src="/vendor/STLLoader.js"></script>
@@ -430,7 +430,7 @@
     <div class="brand">
       <div class="brand-badge">OCP + FAISS 自主内核</div>
       <div>
-        <h1>三维 CAD 多模态智能检索与设计复用平台 <span style="font-size:12px;color:#38bdf8;">MVP v0.1</span></h1>
+        <h1>三维 CAD 多模态智能检索与设计复用平台 <span style="font-size:12px;color:#38bdf8;">MVP v0.2</span></h1>
         <small>无需 HOOPS 商业授权 · 支持多维度权重自由切换、比例/尺寸模式及双模型 3D 差异对比</small>
       </div>
     </div>
@@ -464,7 +464,7 @@
               <option value="其他或待确认">其他或待确认</option>
             </select>
           </div>
-          <input type="text" id="filterQuery" placeholder="输入零件编号筛选，如 00031561" oninput="loadParts()" />
+          <input type="text" id="filterQuery" placeholder="输入零件编号筛选，如 00000339" oninput="loadParts()" />
           <label class="check-row">
             <input type="checkbox" id="onlyEval50" onchange="loadParts()" />
             <span id="onlyEval50Label">仅显示库内标准评测查询件</span>
@@ -541,8 +541,8 @@
       <div class="card">
         <div class="section-title"><span>当前数据口径说明</span></div>
         <p class="hint" style="margin:0;">
-          • 当前库来自 <b>⑤子集构建_交付</b>（调试61 + 实验300 + 评测200，零重叠）。<br/>
-          • 注：本批 10 万库多数已做几何归一化（长边≈2.0），建议默认使用<b>比例相似</b>模式；真实企业未归一化图纸可切至<b>严格尺寸模式</b>。
+          • 当前检索库为 <b>library 2,000 件</b>；exam 200 件仅作外部查询，debug 61 件不入库。<br/>
+          • 尺寸匹配默认忽略整体缩放；需要比较实际尺寸时可切换<b>严格尺寸</b>模式。搜索示例编号来自当前库。
         </p>
       </div>
     </aside>
