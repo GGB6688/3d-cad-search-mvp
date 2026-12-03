@@ -23,6 +23,8 @@ Requires **Python 3.10–3.12** (for Windows, download Python 3.12 from python.o
 python -m venv .venv
 .venv\Scripts\activate
 python -m pip install -r requirements.txt
+# If using the 561-part cache without contour_v02 yet, build V0.2 contour cache once:
+python -m search_engine.contour_reranker_v02 --cache-dir data_cache
 python backend\app.py
 ```
 
@@ -31,12 +33,14 @@ python backend\app.py
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+# If using the 561-part cache without contour_v02 yet, build V0.2 contour cache once:
+python -m search_engine.contour_reranker_v02 --cache-dir data_cache
 python backend/app.py
 ```
 
-Open **`http://127.0.0.1:8000`** in your browser (or `http://<LAN-IP>:8000` on the same Wi-Fi).
+Open **`http://127.0.0.1:8000`** in your browser (or `http://<LAN-IP>:8000` on the same Wi-Fi). You can switch between **V0.2** (contour rerank) and **V0.1** (baseline) in the left sidebar.
 
-> Alternatively, use `infra/environment.yml` with Conda/Miniforge or `infra/Dockerfile` for containerized deployment.
+> For building the 2,000-part `library` cache from Member 1's offline dataset ZIP (`data/subset_v2.0/`), see `docs/v02_integration.md` and pass `CAD_CACHE_DIR`. Alternatively, use `infra/environment.yml` with Conda/Miniforge or `infra/Dockerfile` for containerized deployment.
 
 ---
 

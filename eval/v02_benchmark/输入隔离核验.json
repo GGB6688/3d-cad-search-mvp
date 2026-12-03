@@ -1,0 +1,14 @@
+{
+  "counts": {
+    "library": 2000,
+    "exam": 200,
+    "debug": 61
+  },
+  "sha_checked": 2261,
+  "query_count": 50,
+  "exam_in_candidates": 0,
+  "debug_in_candidates": 0,
+  "original300_retained": 300,
+  "candidate_cache": "library2000",
+  "exam_query_faiss_created": false
+}

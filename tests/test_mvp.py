@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import io
+import json
+import tempfile
 import sys
 import unittest
 from pathlib import Path
@@ -41,16 +43,19 @@ class MVPAppTests(unittest.TestCase):
 
     def test_stats_and_parts_listing(self) -> None:
         data = stats()
-        self.assertEqual(data["total_indexed"], 561)
-        self.assertEqual(data["eval_50_count"], 50)
+        metas = json.loads((CACHE_DIR/'index/parts_meta.json').read_text(encoding='utf-8'))
+        self.assertEqual(data["total_indexed"], len(metas))
+        eval_count = sum(bool(m.get('is_eval_50')) for m in metas)
+        self.assertEqual(data["eval_50_count"], eval_count)
 
         p = list_parts(only_eval_50=True, limit=100)
-        self.assertEqual(p["count"], 50)
+        self.assertEqual(p["count"], min(eval_count, 100))
 
     def test_search_weights_and_modes(self) -> None:
+        pid = list_parts(limit=1)['items'][0]['part_id']
         d1 = search_by_id(
             SearchRequest(
-                query_part_id="00031561",
+                query_part_id=pid,
                 w_shape=0.9,
                 w_feature=0.05,
                 w_size=0.05,
@@ -60,11 +65,11 @@ class MVPAppTests(unittest.TestCase):
             )
         )
         self.assertEqual(len(d1["results"]), 5)
-        self.assertFalse(any(item["part_id"] == "00031561" for item in d1["results"]))
+        self.assertFalse(any(item["part_id"] == pid for item in d1["results"]))
 
         d2 = search_by_id(
             SearchRequest(
-                query_part_id="00031561",
+                query_part_id=pid,
                 w_shape=0.3,
                 w_feature=0.2,
                 w_size=0.5,
@@ -78,7 +83,18 @@ class MVPAppTests(unittest.TestCase):
 
     def test_upload_real_step_file(self) -> None:
         sample_stp = PROJECT_ROOT / "⑤子集构建_交付" / "调试" / "00002150.stp"
-        raw = sample_stp.read_bytes()
+        if sample_stp.exists():
+            raw = sample_stp.read_bytes()
+        else:
+            # Portable fallback: generated STEP fixture, never checked into Git.
+            from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+            from OCP.STEPControl import STEPControl_Writer, STEPControl_AsIs
+            with tempfile.TemporaryDirectory(dir=CACHE_DIR) as td:
+                path = Path(td)/'fixture.stp'
+                writer = STEPControl_Writer()
+                writer.Transfer(BRepPrimAPI_MakeBox(2., 3., 4.).Shape(), STEPControl_AsIs)
+                writer.Write(str(path))
+                raw = path.read_bytes()
         upload = UploadFile(filename="00002150.stp", file=io.BytesIO(raw))
         body = search_by_upload(
             file=upload,
