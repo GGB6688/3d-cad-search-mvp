@@ -7,7 +7,7 @@ import math
 import sys
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
 import faiss
 import numpy as np
@@ -16,7 +16,9 @@ MVP_ROOT = Path(__file__).resolve().parents[1]
 if str(MVP_ROOT) not in sys.path:
     sys.path.insert(0, str(MVP_ROOT))
 
-from cad_core.step_analyzer import PartAnalysis
+if TYPE_CHECKING:
+    from cad_core.step_analyzer import PartAnalysis
+from search_engine.contour_reranker_v02 import ContourCache
 
 
 def _compute_size_similarity(
@@ -121,13 +123,17 @@ class CADMultiModalSearcher:
     def __init__(self, cache_dir: Path) -> None:
         self.cache_dir = Path(cache_dir)
         self.index_dir = self.cache_dir / "index"
-        self.shape_index = faiss.read_index(str(self.index_dir / "shape.faiss"))
-        self.feature_index = faiss.read_index(str(self.index_dir / "feature.faiss"))
+        # FAISS native file APIs on Windows do not reliably accept Unicode paths.
+        self.shape_index = faiss.deserialize_index(np.frombuffer(
+            (self.index_dir / "shape.faiss").read_bytes(), dtype=np.uint8).copy())
+        self.feature_index = faiss.deserialize_index(np.frombuffer(
+            (self.index_dir / "feature.faiss").read_bytes(), dtype=np.uint8).copy())
         self.shape_vecs = np.load(self.index_dir / "shape_vectors.npy")
         self.feature_vecs = np.load(self.index_dir / "feature_vectors.npy")
         self.metas: list[dict[str, Any]] = json.loads(
             (self.index_dir / "parts_meta.json").read_text(encoding="utf-8")
         )
+        self.contours = None
         self.id_to_idx: dict[str, int] = {
             m["part_id"]: idx for idx, m in enumerate(self.metas)
         }
@@ -176,8 +182,11 @@ class CADMultiModalSearcher:
         category_filter: str | None = None,
         subset_filter: str | None = None,
         top_k: int = 12,
+        version: str = "v02",
     ) -> dict[str, Any]:
         t0 = time.perf_counter()
+        if version not in {"v01", "v02"}:
+            raise ValueError("version must be v01 or v02")
 
         if query_part_id is not None:
             if query_part_id not in self.id_to_idx:
@@ -276,12 +285,22 @@ class CADMultiModalSearcher:
             )
 
         scored_rows.sort(key=lambda r: (-r["total_score"], r["part_id"]))
+        if version == "v02":
+            if self.contours is None:
+                self.contours = ContourCache(self.cache_dir, self.metas)
+            # Refine only the first 30 fused FAISS candidates; leave the tail intact.
+            refined = self.contours.rerank(query_part_id,
+                query_analysis.mesh_path if query_analysis is not None else None,
+                scored_rows[:30])
+            scored_rows = refined + scored_rows[30:]
         top_results = scored_rows[:top_k]
         for rank, item in enumerate(top_results, start=1):
             item["rank"] = rank
 
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         return {
+            "retrieval_version": version,
+            "score_note": "排序分数，不代表概率或准确率",
             "query_summary": q_meta,
             "weights_used": {
                 "shape": round(ws, 3),

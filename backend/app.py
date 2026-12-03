@@ -8,9 +8,10 @@ os.environ.setdefault("MPLCONFIGDIR", "/tmp/mplconfig")
 import shutil
 import sys
 import uuid
+from contextlib import asynccontextmanager
 from collections import Counter
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
@@ -24,20 +25,37 @@ if str(MVP_ROOT) not in sys.path:
 
 from cad_core.step_analyzer import analyze_step_file
 from search_engine.searcher import CADMultiModalSearcher
+from search_engine.contour_reranker_v02 import ContourCache
 
 
-CACHE_DIR = MVP_ROOT / "data_cache"
+CACHE_DIR = Path(os.environ.get("CAD_CACHE_DIR", str(MVP_ROOT / "data_cache"))).resolve()
 UPLOAD_DIR = CACHE_DIR / "uploads"
 FRONTEND_DIR = MVP_ROOT / "frontend"
 VENDOR_DIR = FRONTEND_DIR / "vendor"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 VENDOR_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="三维 CAD 多模态智能检索平台 MVP", version="0.1.0")
+@asynccontextmanager
+async def lifespan(app):
+    # Preload once before accepting requests; no mesh parsing on indexed queries.
+    searcher = get_searcher()
+    searcher.contours = ContourCache(CACHE_DIR, searcher.metas)
+    yield
+
+
+app = FastAPI(title="三维 CAD 多模态智能检索平台 MVP", version="0.2.0", lifespan=lifespan)
 app.mount("/api/cache", StaticFiles(directory=str(CACHE_DIR)), name="cache")
 app.mount("/vendor", StaticFiles(directory=str(VENDOR_DIR)), name="vendor")
 
 _SEARCHER: CADMultiModalSearcher | None = None
+
+
+def run_search(searcher, **kwargs):
+    try:
+        return searcher.search(**kwargs)
+    except (FileNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=503,
+            detail="请先构建有效轮廓缓存: " + str(exc)) from exc
 
 
 def get_searcher() -> CADMultiModalSearcher:
@@ -63,6 +81,7 @@ class SearchRequest(BaseModel):
     category_filter: str | None = None
     subset_filter: str | None = None
     top_k: int = 12
+    version: Literal["v01", "v02"] = "v02"
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -75,12 +94,14 @@ def stats() -> dict[str, Any]:
     searcher = get_searcher()
     cat_counts = Counter(m["category"] for m in searcher.metas)
     subset_counts = Counter(m["subset_cn"] for m in searcher.metas)
+    subset_key_counts = Counter(m.get("subset", "unknown") for m in searcher.metas)
     eval_50_count = sum(1 for m in searcher.metas if m.get("is_eval_50"))
     return {
         "build_stats": searcher.build_stats,
         "total_indexed": len(searcher.metas),
         "category_counts": dict(cat_counts),
         "subset_counts": dict(subset_counts),
+        "subset_key_counts": dict(subset_key_counts),
         "eval_50_count": eval_50_count,
     }
 
@@ -125,7 +146,7 @@ def list_parts(
 def search_by_id(req: SearchRequest) -> dict[str, Any]:
     searcher = get_searcher()
     try:
-        resp = searcher.search(
+        resp = run_search(searcher,
             query_part_id=req.query_part_id,
             w_shape=req.w_shape,
             w_feature=req.w_feature,
@@ -136,7 +157,10 @@ def search_by_id(req: SearchRequest) -> dict[str, Any]:
             category_filter=req.category_filter or None,
             subset_filter=req.subset_filter or None,
             top_k=req.top_k,
+            version=req.version,
         )
+    except (FileNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail="请先构建有效轮廓缓存: " + str(exc)) from exc
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     q_meta = resp["query_summary"]
@@ -156,6 +180,7 @@ def search_by_upload(
     category_filter: Annotated[str | None, Form()] = None,
     subset_filter: Annotated[str | None, Form()] = None,
     top_k: Annotated[int, Form()] = 12,
+    version: Annotated[Literal["v01", "v02"], Form()] = "v02",
 ) -> dict[str, Any]:
     searcher = get_searcher()
     suffix = Path(file.filename or "upload.stp").suffix.lower()
@@ -177,7 +202,7 @@ def search_by_upload(
     if analysis.status != "ok":
         raise HTTPException(status_code=422, detail=f"STEP 文件解析失败: {analysis.error}")
 
-    resp = searcher.search(
+    resp = run_search(searcher,
         query_analysis=analysis,
         w_shape=w_shape,
         w_feature=w_feature,
@@ -188,6 +213,7 @@ def search_by_upload(
         category_filter=category_filter or None,
         subset_filter=subset_filter or None,
         top_k=top_k,
+        version=version,
     )
     resp["query_summary"]["mesh_url"] = f"/api/cache/uploads/query_{uid}.stl"
     return resp

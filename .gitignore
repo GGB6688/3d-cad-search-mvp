@@ -13,3 +13,6 @@ uploads/
 .env
 .DS_Store
 Thumbs.db
+
+.runtime/
+local_validation/
