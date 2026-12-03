@@ -94,12 +94,14 @@ def stats() -> dict[str, Any]:
     searcher = get_searcher()
     cat_counts = Counter(m["category"] for m in searcher.metas)
     subset_counts = Counter(m["subset_cn"] for m in searcher.metas)
+    subset_key_counts = Counter(m.get("subset", "unknown") for m in searcher.metas)
     eval_50_count = sum(1 for m in searcher.metas if m.get("is_eval_50"))
     return {
         "build_stats": searcher.build_stats,
         "total_indexed": len(searcher.metas),
         "category_counts": dict(cat_counts),
         "subset_counts": dict(subset_counts),
+        "subset_key_counts": dict(subset_key_counts),
         "eval_50_count": eval_50_count,
     }
 

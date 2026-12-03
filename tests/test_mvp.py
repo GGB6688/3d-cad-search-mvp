@@ -33,6 +33,8 @@ class MVPAppTests(unittest.TestCase):
     def test_frontend_and_vendor_assets(self) -> None:
         html = (FRONTEND_DIR / "index.html").read_text(encoding="utf-8")
         self.assertIn("三维 CAD 多模态智能检索", html)
+        self.assertNotIn("库内选取 (561)", html)
+        self.assertIn("subset_key_counts", html)
         resp = index()
         self.assertTrue(Path(resp.path).exists())
 
@@ -45,6 +47,7 @@ class MVPAppTests(unittest.TestCase):
         data = stats()
         metas = json.loads((CACHE_DIR/'index/parts_meta.json').read_text(encoding='utf-8'))
         self.assertEqual(data["total_indexed"], len(metas))
+        self.assertEqual(data["subset_key_counts"].get("library"), len(metas))
         eval_count = sum(bool(m.get('is_eval_50')) for m in metas)
         self.assertEqual(data["eval_50_count"], eval_count)
 
